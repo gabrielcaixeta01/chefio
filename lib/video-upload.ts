@@ -10,6 +10,8 @@ export const VIDEO_TAMANHO_MAX = 5 * 1024 ** 3 // 5 GB
 export const VIDEO_EXTENSOES = ['mp4', 'mov', 'm4v', 'webm', 'mkv', 'avi'] as const
 
 export function extensaoValida(nomeDoArquivo: string): boolean {
-  const ext = nomeDoArquivo.split('.').pop()?.toLowerCase() ?? ''
+  const partes = nomeDoArquivo.split('.')
+  if (partes.length < 2) return false // sem ponto não há extensão
+  const ext = partes.pop()!.toLowerCase()
   return (VIDEO_EXTENSOES as readonly string[]).includes(ext)
 }

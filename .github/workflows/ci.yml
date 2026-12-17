@@ -12,13 +12,21 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - run: npm ci
       - name: Migrations (nome, sequência, revoke sem PUBLIC)
         run: node scripts/check-migrations.mjs
       - name: Typecheck
         run: npx tsc --noEmit
+      - name: Lint
+        run: npm run lint
+      - name: Testes
+        run: npm test
+      - name: Lint
+        run: npm run lint
+      - name: Testes
+        run: npm test
       - name: Build
         run: npm run build
         env:

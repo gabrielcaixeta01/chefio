@@ -37,7 +37,7 @@ export function NavbarAuth() {
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       setRole((session?.user.app_metadata.role as Role) ?? null)
-    })
+    }).catch(() => setRole(null))
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setRole((session?.user.app_metadata.role as Role) ?? null)

@@ -83,7 +83,7 @@ export function VideoPlayer({ lessonId, startAt = 0, salvarPosicao = false, onEn
       }
     }
 
-    carregar()
+    void carregar()
     return () => {
       cancelado = true
       if (timer) clearTimeout(timer)

@@ -54,7 +54,7 @@ com Supabase falso. **O banco de produção só foi consultado por você (migrat
 - ✅ `origemConfiavel` em todas as rotas de mutação com cookie (devolucao, reembolso, conta, admin/*, bunny/video, bunny/upload-url, aulas/posicao, connect/onboarding).
 - ✅ `<img>` com `loading="lazy"` e `decoding="async"`; não migrei para `next/image` porque `image_url` de produto aceita qualquer host. ⏳ `select('*')` em 7 páginas (baixo valor, risco de tipos).
 - Bundle: `/aluno/cursos/[slug]` ~302 kB, página da aula ~306 kB.
-- ⏳ Dependências atrasadas (`@supabase/ssr` 0.10 → 0.12, `lucide-react`, ~20 pacotes): atualizar DEPOIS do merge da branch `chore/next-16`, para não conflitar no `package-lock.json`. ⏳ Sem testes e sem ESLint.
+- ✅ Dependências em dia dentro do range (`@supabase/ssr` 0.12 etc.); ⏳ majors adiadas: `stripe` 23, `@hookform/resolvers` 7, `typescript` 7, `@types/node` 26. ✅ ESLint (`npm run lint`, `no-floating-promises` como erro; ⏳ 79 avisos de dívida: `any`, `set-state-in-effect`) e Vitest (`npm test`: frete, utils, CSRF, vídeo e webhook do Stripe), ambos no CI com Node 22. ⏳ Sem testes de componentes/rotas de checkout.
 
 ## Não verificado
 
