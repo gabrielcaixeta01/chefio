@@ -30,7 +30,7 @@ function redirectPreservandoSessao(url: URL, base: NextResponse) {
   return response
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   // Se as credenciais do Supabase não estiverem configuradas, passa direto (dev sem backend)

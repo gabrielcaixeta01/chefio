@@ -47,7 +47,7 @@ function CartDrawer({
   gatilhoRef,
 }: {
   onClose: () => void
-  gatilhoRef: React.RefObject<HTMLButtonElement>
+  gatilhoRef: React.RefObject<HTMLButtonElement | null>
 }) {
   const { items, remove, updateQty, total, clear, count } = useCart()
   const [loading, setLoading] = useState(false)
