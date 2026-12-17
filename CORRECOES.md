@@ -61,4 +61,4 @@ com Supabase falso. **O banco de produção só foi consultado por você (migrat
 Estado real do banco (policies/grants só do dashboard, configs dos buckets),
 conteúdo dos segredos no histórico, fluxos logados de ponta a ponta, Bunny.
 
-- ✅ Receita da plataforma ignorava a loja (`/admin/financeiro`, `/admin`): migration `00032_receita_inclui_loja.sql` soma pedidos `paid/shipped/delivered` sem devolução, sem o frete, nas 3 RPCs de admin (e refaz o guard com `is distinct from`, que a 00016 tinha voltado para `<>`). ⏳ **Aplicar a 00032 no Supabase** (idempotente) e conferir `/admin/financeiro` depois.
+- ✅ Receita da plataforma ignorava a loja (`/admin/financeiro`, `/admin`): migration `00032_receita_inclui_loja.sql` soma pedidos `paid/shipped/delivered` sem devolução, sem o frete, nas 3 RPCs de admin (e refaz o guard com `is distinct from`, que a 00016 tinha voltado para `<>`). ✅ **00032 aplicada** em 17/12/2026. ⏳ Conferir `/admin/financeiro` (receita bruta e da plataforma devem subir pelo valor da loja).
