@@ -6,7 +6,11 @@
  * delete) e o de cada RPC de `resultadosRpc[nome]`. O que o teste não
  * configurar devolve `{ data: null, error: null }`, o que é "sem linha".
  */
-export type Resultado = { data?: unknown; error?: { code?: string; message?: string } | null }
+export type Resultado = {
+  data?: unknown
+  count?: number | null
+  error?: { code?: string; message?: string } | null
+}
 
 export function criarSupabaseFalso() {
   const estado = {
@@ -21,10 +25,10 @@ export function criarSupabaseFalso() {
     let op = 'select'
     const resolver = () => {
       const r = estado.resultados[`${tabela}.${op}`] ?? {}
-      return Promise.resolve({ data: r.data ?? null, error: r.error ?? null })
+      return Promise.resolve({ data: r.data ?? null, count: r.count ?? null, error: r.error ?? null })
     }
     const b: Record<string, unknown> = {}
-    for (const m of ['select', 'eq', 'not', 'is']) b[m] = () => b
+    for (const m of ['select', 'eq', 'not', 'is', 'in']) b[m] = () => b
     for (const m of ['insert', 'update', 'delete']) {
       b[m] = (args?: unknown) => {
         op = m
