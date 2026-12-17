@@ -318,6 +318,12 @@ export type Database = {
         Update: { session_id?: string; user_id?: string; user_agent?: string | null; revoked_at?: string | null; created_at?: string; last_seen_at?: string }
         Relationships: []
       }
+      upload_attempts: {
+        Row: { id: string; user_id: string; created_at: string }
+        Insert: { id?: string; user_id: string; created_at?: string }
+        Update: { id?: string; user_id?: string; created_at?: string }
+        Relationships: []
+      }
       documents: {
         Row: { id: string; teacher_id: string; name: string; file_url: string; file_type: string | null; created_at: string }
         Insert: { id?: string; teacher_id: string; name: string; file_url: string; file_type?: string | null; created_at?: string }

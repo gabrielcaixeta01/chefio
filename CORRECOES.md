@@ -6,7 +6,7 @@ com Supabase falso. **Nada foi verificado no banco de produção.** Legenda:
 
 ## Ações suas (não dá para fazer pelo código)
 
-1. **Aplicar as migrations 00027, 00028 e 00029** no SQL Editor, nessa ordem.
+1. **Aplicar as migrations 00027, 00028, 00029 e 00030** (a 00013 é um no-op, aplicar é opcional) no SQL Editor, nessa ordem.
    Depois rodar a query de verificação do cabeçalho da 00027 (anon/authenticated
    devem ser `false` nas 6 funções de service_role).
 2. **C2 — rotacionar chaves se necessário.** O histórico do git tem valores com
@@ -42,15 +42,15 @@ com Supabase falso. **Nada foi verificado no banco de produção.** Legenda:
 |---|--------|---------|--------|
 | M1 | Middleware sem `try/catch`/timeout | `middleware.ts` | ✅ (503 em área logada, pública segue) |
 | M2 | `stripe.checkout.sessions.create` sem `try/catch`: cupom 100% ou valor abaixo do mínimo vira 500 cru; pedido `pending` órfão na loja | `app/api/stripe/checkout/route.ts`, `checkout-products/route.ts` | ✅ valor < R$ 0,50 redireciona com erro, falha do Stripe tratada, pedido `pending` apagado · ⏳ `max_redemptions` ainda pode estourar (baixa só no webhook, por decisão de projeto) |
-| M3 | Upload de vídeo sem rate limit por professor; tamanho é o declarado pelo cliente; erro bruto do Bunny devolvido ao cliente | `app/api/bunny/upload-url/route.ts:81,92` | ⏳ M |
+| M3 | Upload de vídeo sem rate limit por professor; erro bruto do Bunny devolvido ao cliente | `app/api/bunny/upload-url/route.ts` | ✅ 20 credenciais/hora por professor (tabela `upload_attempts`, 00030; falha aberta se a tabela não responder), erro do Bunny só no log · ⏳ o tamanho do arquivo ainda é o que o cliente declara (o Bunny corta no limite da library) |
 | M4 | URL assinada do vídeo vale 4h e é compartilhável | `app/api/bunny/signed-url/route.ts` | ✅ reduzida para 1h |
 | M5 | `lessons_enrolled_student_read` não olha `refunded_at` | migration 00002 | ✅ falso positivo: a 00016 já filtra `refunded_at is null` (aulas e anexos) |
 | M6 | Queries sem checar `error` (viram "vazio") | `admin/pedidos`, `admin/professores`, `admin/conta`, `curso/[slug]` (bio), `lib/pagamentos/reembolso.ts`, `PurchaseBox.tsx` | ✅ erro agora lança (cai no `error.tsx` da área) ou é logado; `progressoDoAluno` lança e a rota de reembolso manda o pedido para a fila do admin · ⏳ restam queries semelhantes em outras páginas (`signed-url`, `upload-url`, `auth/callback`) |
-| M7 | Schema não totalmente versionado: falta 00013, buckets e `handle_new_user` manuais, sem CI de migrations | `supabase/` | ⏳ M |
+| M7 | Schema não totalmente versionado: falta 00013, buckets manuais, sem CI de migrations | `supabase/` | ✅ 00013 reservada (sem buraco); buckets e limites de tamanho/MIME versionados na 00030; `scripts/check-migrations.mjs` + `.github/workflows/ci.yml` (migrations, tsc, build) · ⏳ aplicar as migrations num banco efêmero no CI (Supabase CLI + Docker) não foi feito · nota: `handle_new_user` já estava versionado na 00001, o apontamento original estava errado |
 
 ## Baixo
 
-- Bucket `avatars`: qualquer autenticado sobe qualquer arquivo na própria pasta, sem limite de tipo/tamanho no repo (configurar no dashboard).
+- Bucket `avatars`: ✅ limite de 2 MB e só imagem na 00030.
 - `lessons_free_preview_read` expõe `bunny_video_id` das prévias e não olha status do curso.
 - `lesson_products_public_read` (`using (true)`) e `profiles_teacher_public_read` (linha inteira) são amplas.
 - Webhook do Bunny: segredo aceito por querystring (vai para logs); `req.json()` sem proteção (`webhook/route.ts:24`); `update`s ignoram erro.

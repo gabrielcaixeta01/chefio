@@ -9,6 +9,9 @@ import {
   extensaoValida,
 } from '@/lib/bunny'
 
+/** Pedidos de credencial de upload por professor, por hora. Cada um cria um vídeo no Bunny. */
+const UPLOADS_POR_HORA = 20
+
 export async function POST(req: NextRequest) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -76,6 +79,37 @@ export async function POST(req: NextRequest) {
   }
   const { libraryId, apiKey } = cfg
 
+  // Limite por professor (00030). Cada chamada cria um vídeo no Bunny, que
+  // cobra armazenamento — sem teto, um script esvazia o orçamento. Se a
+  // tabela não responder, deixa passar: derrubar o upload de todo mundo por
+  // causa do contador seria pior, e o erro fica no log.
+  const contador = createAdminClient()
+  const desde = new Date(Date.now() - 3600 * 1000).toISOString()
+  const { count: recentes, error: limiteErro } = await contador
+    .from('upload_attempts')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', user.id)
+    .gte('created_at', desde)
+
+  if (limiteErro) {
+    console.error('[bunny/upload-url] limite de upload não consultado:', limiteErro)
+  } else {
+    if ((recentes ?? 0) >= UPLOADS_POR_HORA) {
+      return NextResponse.json(
+        { error: 'Muitos envios em pouco tempo. Aguarde um pouco e tente de novo.' },
+        { status: 429, headers: { 'Retry-After': '600' } }
+      )
+    }
+    const { error: registroErro } = await contador.from('upload_attempts').insert({ user_id: user.id })
+    if (registroErro) console.error('[bunny/upload-url] tentativa não registrada:', registroErro)
+    // Limpeza oportunista: só o que passou de um dia, deste professor.
+    await contador
+      .from('upload_attempts')
+      .delete()
+      .eq('user_id', user.id)
+      .lt('created_at', new Date(Date.now() - 24 * 3600 * 1000).toISOString())
+  }
+
   // Create video object in Bunny.net
   const title = fileName?.replace(/\.[^.]+$/, '') || `lesson-${lessonId}`
   const createRes = await fetch(`${BUNNY_API}/library/${libraryId}/videos`, {
@@ -88,8 +122,9 @@ export async function POST(req: NextRequest) {
   })
 
   if (!createRes.ok) {
-    const text = await createRes.text()
-    return NextResponse.json({ error: `Bunny error: ${text}` }, { status: 502 })
+    // O corpo do Bunny pode trazer detalhe da conta: vai para o log, não para o cliente.
+    console.error('[bunny/upload-url] Bunny recusou criar o vídeo:', createRes.status, await createRes.text())
+    return NextResponse.json({ error: 'Não foi possível iniciar o envio agora. Tente novamente.' }, { status: 502 })
   }
 
   const { guid: videoId } = await createRes.json()
