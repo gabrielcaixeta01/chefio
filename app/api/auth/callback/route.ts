@@ -25,11 +25,14 @@ export async function GET(request: NextRequest) {
       const { data: { user } } = await supabase.auth.getUser()
 
       if (user) {
-        const { data: profile } = await supabase
+        const { data: profile, error: perfilErro } = await supabase
           .from('profiles')
           .select('role')
           .eq('id', user.id)
           .maybeSingle()
+
+        // Sem o papel a pessoa cai na home, já logada — não vale barrar o login.
+        if (perfilErro) console.error('[auth/callback] perfil não lido:', perfilErro)
 
         // `next` explícito ganha do dashboard do papel. Sem isso a
         // redefinição de senha (7.3) caía em /aluno com a sessão aberta e a

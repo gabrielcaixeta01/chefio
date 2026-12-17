@@ -37,12 +37,16 @@ export async function POST(req: NextRequest) {
   }
 
   // Verify teacher owns this lesson/course
-  const { data: lesson } = await supabase
+  const { data: lesson, error: aulaErro } = await supabase
     .from('lessons')
     .select('id, title, course_id, bunny_video_id, video_status, courses!inner(teacher_id)')
     .eq('id', lessonId)
     .single()
 
+  if (aulaErro && aulaErro.code !== 'PGRST116') {
+    console.error('[bunny/upload-url] aula não lida:', aulaErro)
+    return NextResponse.json({ error: 'Não foi possível carregar a aula.' }, { status: 500 })
+  }
   if (!lesson) return NextResponse.json({ error: 'Lesson not found' }, { status: 404 })
 
   const course = (lesson as any).courses

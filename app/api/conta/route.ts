@@ -27,9 +27,15 @@ export async function DELETE() {
   }
 
   // Foto de perfil: o bucket é público e o arquivo sobreviveria à conta.
-  const { data: arquivos } = await admin.storage.from('avatars').list(user.id)
+  // Melhor esforço, mas com rastro: a conta já foi anonimizada, então a foto
+  // que sobrar no bucket público é dado pessoal sem dono para reclamar.
+  const { data: arquivos, error: listaErro } = await admin.storage.from('avatars').list(user.id)
+  if (listaErro) console.error('[conta] avatares não listados:', user.id, listaErro)
   if (arquivos && arquivos.length > 0) {
-    await admin.storage.from('avatars').remove(arquivos.map((a) => `${user.id}/${a.name}`))
+    const { error: removeErro } = await admin.storage
+      .from('avatars')
+      .remove(arquivos.map((a) => `${user.id}/${a.name}`))
+    if (removeErro) console.error('[conta] avatares não removidos:', user.id, removeErro)
   }
 
   const { error: authError } = await admin.auth.admin.deleteUser(user.id)

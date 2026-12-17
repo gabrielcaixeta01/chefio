@@ -12,11 +12,18 @@ export async function GET(req: NextRequest) {
   if (!lessonId) return NextResponse.json({ error: 'Missing lessonId' }, { status: 400 })
 
   // Fetch lesson + course
-  const { data: lesson } = await supabase
+  const { data: lesson, error: aulaErro } = await supabase
     .from('lessons')
     .select('id, bunny_video_id, video_status, is_free_preview, course_id, courses!inner(id, status)')
     .eq('id', lessonId)
     .single()
+
+  // PGRST116 = nenhuma linha (404 legítimo). Outro erro é falha de banco: 404
+  // faria o player dizer "sem vídeo" para quem tem acesso.
+  if (aulaErro && aulaErro.code !== 'PGRST116') {
+    console.error('[bunny/signed-url] aula não lida:', aulaErro)
+    return NextResponse.json({ error: 'Não foi possível carregar a aula.' }, { status: 500 })
+  }
 
   if (!lesson || !lesson.bunny_video_id) {
     return NextResponse.json({ error: 'Lesson not found or no video' }, { status: 404 })
