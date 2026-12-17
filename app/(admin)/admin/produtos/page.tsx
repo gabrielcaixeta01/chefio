@@ -136,7 +136,7 @@ export default async function AdminProductsPage({
                       <div className="h-12 w-12 shrink-0 overflow-hidden rounded-sm bg-cobalto/10">
                         {product.image_url ? (
                           // eslint-disable-next-line @next/next/no-img-element -- URL arbitrária cadastrada pelo admin, fora dos remotePatterns
-                          <img src={product.image_url} alt="" className="h-full w-full object-cover" />
+                          <img loading="lazy" decoding="async" src={product.image_url} alt="" className="h-full w-full object-cover" />
                         ) : (
                           <div className="flex h-full w-full items-center justify-center">
                             <Package className="h-5 w-5 text-cobalto/25" aria-hidden="true" />

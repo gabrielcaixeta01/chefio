@@ -173,7 +173,7 @@ function CartDrawer({
                   <div className="h-12 w-12 shrink-0 overflow-hidden rounded-sm bg-cobalto/10">
                     {item.image_url ? (
                       // eslint-disable-next-line @next/next/no-img-element -- imagem de produto pode vir de host arbitrário
-                      <img src={item.image_url} alt="" className="h-full w-full object-cover" />
+                      <img loading="lazy" decoding="async" src={item.image_url} alt="" className="h-full w-full object-cover" />
                     ) : null}
                   </div>
                   <div className="min-w-0 flex-1">

@@ -21,7 +21,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false }, { status: 401 })
   }
 
-  const body = await req.json()
+  const body = await req.json().catch(() => null)
+  if (!body) return NextResponse.json({ ok: false }, { status: 400 })
 
   // Bunny webhook payload includes VideoGuid and Status
   const { VideoGuid, Status, Length } = body
@@ -38,15 +39,21 @@ export async function POST(req: NextRequest) {
     process.env.SUPABASE_SERVICE_ROLE_KEY!
   )
 
+  // 500 em erro de banco: o Bunny reenvia o webhook, e o status não fica preso em
+  // `processing` por uma falha passageira.
   if (Status !== 4) {
-    await supabase
+    const { error: falhaErro } = await supabase
       .from('lessons')
       .update({ video_status: 'failed' })
       .eq('bunny_video_id', VideoGuid)
+    if (falhaErro) {
+      console.error('[bunny/webhook] status failed não gravado:', falhaErro)
+      return NextResponse.json({ ok: false }, { status: 500 })
+    }
     return NextResponse.json({ ok: true })
   }
 
-  await supabase
+  const { error: prontoErro } = await supabase
     .from('lessons')
     .update({
       video_status: 'ready',
@@ -54,6 +61,10 @@ export async function POST(req: NextRequest) {
       duration_seconds: Length ? Math.round(Length) : null,
     })
     .eq('bunny_video_id', VideoGuid)
+  if (prontoErro) {
+    console.error('[bunny/webhook] status ready não gravado:', prontoErro)
+    return NextResponse.json({ ok: false }, { status: 500 })
+  }
 
   return NextResponse.json({ ok: true })
 }

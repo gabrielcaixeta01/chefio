@@ -139,7 +139,7 @@ export function CourseForm({ course, teacherId }: CourseFormProps) {
         <div className="flex items-start gap-4">
           <div className="w-40 h-24 rounded-sm border-2 border-dashed border-cobalto/15 bg-cal-fundo flex items-center justify-center overflow-hidden shrink-0">
             {thumbnailPreview ? (
-              <img src={thumbnailPreview} alt="Capa" className="w-full h-full object-cover" />
+              <img loading="lazy" decoding="async" src={thumbnailPreview} alt="Capa" className="w-full h-full object-cover" />
             ) : (
               <span className="text-xs text-tinta-suave/70 text-center px-2">Sem imagem</span>
             )}

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { createHash } from 'crypto'
+import { origemConfiavel } from '@/lib/auth/origem'
 import {
   BUNNY_API,
   VIDEO_TAMANHO_MAX,
@@ -13,6 +14,11 @@ import {
 const UPLOADS_POR_HORA = 20
 
 export async function POST(req: NextRequest) {
+  // Defesa em profundidade contra CSRF (os cookies SameSite=Lax já cobrem o caso comum).
+  if (!origemConfiavel(req)) {
+    return NextResponse.json({ error: 'Origem não permitida.' }, { status: 403 })
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

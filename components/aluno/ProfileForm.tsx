@@ -183,7 +183,7 @@ export function ProfileForm({ userId, email, nome, avatarUrl, marketingOptIn }: 
           <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-cobalto/10">
             {avatar ? (
               // eslint-disable-next-line @next/next/no-img-element -- avatar vem do storage público
-              <img src={avatar} alt="" className="h-full w-full object-cover" />
+              <img loading="lazy" decoding="async" src={avatar} alt="" className="h-full w-full object-cover" />
             ) : (
               <User className="h-7 w-7 text-cobalto/40" aria-hidden="true" />
             )}

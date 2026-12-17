@@ -117,7 +117,7 @@ export default async function OrdersPage({
                         <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-cobalto/10">
                           {item.product?.image_url ? (
                             // eslint-disable-next-line @next/next/no-img-element -- imagem de produto pode vir de host arbitrário
-                            <img src={item.product.image_url} alt="" className="h-full w-full object-cover" />
+                            <img loading="lazy" decoding="async" src={item.product.image_url} alt="" className="h-full w-full object-cover" />
                           ) : (
                             <Package className="h-4 w-4 text-cobalto/25" aria-hidden="true" />
                           )}

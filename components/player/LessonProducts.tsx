@@ -35,7 +35,7 @@ export function LessonProducts({
           >
             <div className="w-12 h-12 rounded-sm bg-cobalto/10 shrink-0 overflow-hidden">
               {product.image_url ? (
-                <img src={product.image_url} alt={product.name} className="w-full h-full object-cover" />
+                <img loading="lazy" decoding="async" src={product.image_url} alt={product.name} className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full bg-brasa/10 flex items-center justify-center">
                   <ShoppingBag className="h-5 w-5 text-brasa-escura" />

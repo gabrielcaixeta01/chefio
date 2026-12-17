@@ -149,7 +149,7 @@ export function LessonProductPicker({
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-cobalto/10">
                     {produto.image_url ? (
                       // eslint-disable-next-line @next/next/no-img-element -- URL arbitrária cadastrada pelo admin
-                      <img src={produto.image_url} alt="" className="h-full w-full object-cover" />
+                      <img loading="lazy" decoding="async" src={produto.image_url} alt="" className="h-full w-full object-cover" />
                     ) : (
                       <Package className="h-4 w-4 text-cobalto/25" aria-hidden="true" />
                     )}

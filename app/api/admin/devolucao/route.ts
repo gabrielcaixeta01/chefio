@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createAdminClient } from '@/lib/supabase/server'
 import { getAuthedUser, roleFromUser } from '@/lib/auth/session'
+import { origemConfiavel } from '@/lib/auth/origem'
 
 /**
  * Decisão do admin sobre uma devolução de produto (decisão 8.6).
@@ -12,6 +13,11 @@ import { getAuthedUser, roleFromUser } from '@/lib/auth/session'
  * devolução é aceita, quem pagou pra receber não fica no prejuízo.
  */
 export async function POST(req: NextRequest) {
+  // Defesa em profundidade contra CSRF (os cookies SameSite=Lax já cobrem o caso comum).
+  if (!origemConfiavel(req)) {
+    return NextResponse.json({ error: 'Origem não permitida.' }, { status: 403 })
+  }
+
   const user = await getAuthedUser()
   const role = roleFromUser(user)
   if (role !== 'admin' && role !== 'owner') {

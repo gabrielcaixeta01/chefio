@@ -1,14 +1,12 @@
 # Correções pendentes — revisão de 17/12/2026
 
 Revisão feita só por leitura de código, `tsc`, `npm audit`, build e `next start`
-com Supabase falso. **Nada foi verificado no banco de produção.** Legenda:
+com Supabase falso. **O banco de produção só foi consultado por você (migrations e a query de verificação).** Legenda:
 ✅ implementado no código (aguarda aplicar/deploy) · ⏳ pendente · ❓ suspeita.
 
 ## Ações suas (não dá para fazer pelo código)
 
-1. **Aplicar as migrations 00027, 00028, 00029 e 00030** (a 00013 é um no-op, aplicar é opcional) no SQL Editor, nessa ordem.
-   Depois rodar a query de verificação do cabeçalho da 00027 (anon/authenticated
-   devem ser `false` nas 6 funções de service_role).
+1. ✅ **Migrations 00027 a 00031 aplicadas** em 17/12/2026, sem erro (a 00013 é um no-op, aplicar é opcional). Query de verificação da 00027 conferida: as 6 RPCs de pagamento/conta ficaram fechadas para `anon` e `authenticated`.
 2. **C2 — rotacionar chaves se necessário.** O histórico do git tem valores com
    prefixo `sk_test_` / `whsec_` em `.env.example`. Confira com
    `git log -p -- .env.example` se são placeholders; se algum for real, rotacione
@@ -51,13 +49,12 @@ com Supabase falso. **Nada foi verificado no banco de produção.** Legenda:
 ## Baixo
 
 - Bucket `avatars`: ✅ limite de 2 MB e só imagem na 00030.
-- `lessons_free_preview_read` expõe `bunny_video_id` das prévias e não olha status do curso.
-- `lesson_products_public_read` (`using (true)`) e `profiles_teacher_public_read` (linha inteira) são amplas.
-- Webhook do Bunny: segredo aceito por querystring (vai para logs); `req.json()` sem proteção (`webhook/route.ts:24`); `update`s ignoram erro.
-- Rotas JSON de mutação sem `origemConfiavel` (cookies `SameSite=Lax` cobrem; defesa em profundidade).
-- `<img>` cru em 8 lugares em vez de `next/image`; `select('*')` em 7 páginas.
+- ✅ `lessons_free_preview_read` só para logado e curso aprovado; `lesson_products_public_read` só para logado (00031, aplicada). Seguem abertos: `profiles_teacher_public_read` expõe a linha inteira (inclui `marketing_opt_in`) — corrigir exige uma view pública de professores e trocar os embeds `teacher:profiles(name)`, e um `revoke` de coluna quebraria o `select('*')` do próprio usuário; e `bunny_video_id` das prévias ainda é legível por usuário logado (a rota de vídeo lê com a sessão dele).
+- Webhook do Bunny: ✅ JSON inválido → 400 e erro de banco → 500 (o Bunny reenvia). O segredo continua na querystring, porque o Bunny não envia headers customizados.
+- ✅ `origemConfiavel` em todas as rotas de mutação com cookie (devolucao, reembolso, conta, admin/*, bunny/video, bunny/upload-url, aulas/posicao, connect/onboarding).
+- ✅ `<img>` com `loading="lazy"` e `decoding="async"`; não migrei para `next/image` porque `image_url` de produto aceita qualquer host. ⏳ `select('*')` em 7 páginas (baixo valor, risco de tipos).
 - Bundle: `/aluno/cursos/[slug]` ~302 kB, página da aula ~306 kB.
-- Dependências atrasadas (`@supabase/ssr` 0.10 → 0.12, `lucide-react`, ~20 pacotes). Sem testes e sem ESLint.
+- ⏳ Dependências atrasadas (`@supabase/ssr` 0.10 → 0.12, `lucide-react`, ~20 pacotes): atualizar DEPOIS do merge da branch `chore/next-16`, para não conflitar no `package-lock.json`. ⏳ Sem testes e sem ESLint.
 
 ## Não verificado
 

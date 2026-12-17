@@ -2,8 +2,14 @@ import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createClient } from '@/lib/supabase/server'
 import { getAuthedUser, roleFromUser } from '@/lib/auth/session'
+import { origemConfiavel } from '@/lib/auth/origem'
 
 export async function POST(req: NextRequest) {
+  // Defesa em profundidade contra CSRF (os cookies SameSite=Lax já cobrem o caso comum).
+  if (!origemConfiavel(req)) {
+    return NextResponse.json({ error: 'Origem não permitida.' }, { status: 403 })
+  }
+
   if (!process.env.STRIPE_SECRET_KEY) {
     return NextResponse.json({ error: 'Stripe não configurado' }, { status: 503 })
   }

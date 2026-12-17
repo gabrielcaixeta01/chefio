@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
+import { origemConfiavel } from '@/lib/auth/origem'
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 
 /**
@@ -12,7 +13,11 @@ import { createClient, createAdminClient } from '@/lib/supabase/server'
  * Desde a 00022 `profiles` não referencia mais `auth.users`, então apagar o
  * usuário não leva junto matrícula, pedido e nota (9.4).
  */
-export async function DELETE() {
+export async function DELETE(req: NextRequest) {
+  if (!origemConfiavel(req)) {
+    return NextResponse.json({ erro: 'Origem não permitida.' }, { status: 403 })
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ erro: 'Não autenticado.' }, { status: 401 })

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { origemConfiavel } from '@/lib/auth/origem'
 
 /**
  * Pedido de troca ou devolução do aluno (decisão 8.6).
@@ -11,6 +12,11 @@ import { createClient } from '@/lib/supabase/server'
  * de o dinheiro sair.
  */
 export async function POST(req: NextRequest) {
+  // Defesa em profundidade contra CSRF (os cookies SameSite=Lax já cobrem o caso comum).
+  if (!origemConfiavel(req)) {
+    return NextResponse.json({ erro: 'Origem não permitida.' }, { status: 403 })
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ erro: 'Não autenticado.' }, { status: 401 })

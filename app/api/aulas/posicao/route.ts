@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { origemConfiavel } from '@/lib/auth/origem'
 
 /**
  * Guarda até onde o aluno assistiu, para "continuar de onde parou".
@@ -13,6 +14,11 @@ import { createClient } from '@/lib/supabase/server'
  * (O progresso do curso conta `completed_at`, não a existência da linha.)
  */
 export async function POST(req: NextRequest) {
+  // Defesa em profundidade contra CSRF (os cookies SameSite=Lax já cobrem o caso comum).
+  if (!origemConfiavel(req)) {
+    return NextResponse.json({ error: 'Origem não permitida.' }, { status: 403 })
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

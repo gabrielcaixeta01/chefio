@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { executarReembolso, progressoDoAluno, reembolsoEhAutomatico } from '@/lib/pagamentos/reembolso'
+import { origemConfiavel } from '@/lib/auth/origem'
 
 /**
  * Pedido de reembolso do aluno (decisão 2.1).
@@ -11,6 +12,11 @@ import { executarReembolso, progressoDoAluno, reembolsoEhAutomatico } from '@/li
  * progresso e decidir se devolve na hora.
  */
 export async function POST(req: NextRequest) {
+  // Defesa em profundidade contra CSRF (os cookies SameSite=Lax já cobrem o caso comum).
+  if (!origemConfiavel(req)) {
+    return NextResponse.json({ error: 'Origem não permitida.' }, { status: 403 })
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ erro: 'Não autenticado.' }, { status: 401 })

@@ -66,7 +66,7 @@ export default async function ProfessorCoursesPage() {
                   <div className="h-14 w-24 shrink-0 overflow-hidden rounded-sm bg-cobalto/10">
                     {course.thumbnail_url ? (
                       // eslint-disable-next-line @next/next/no-img-element -- capa pode vir de host arbitrário
-                      <img src={course.thumbnail_url} alt="" className="h-full w-full object-cover" />
+                      <img loading="lazy" decoding="async" src={course.thumbnail_url} alt="" className="h-full w-full object-cover" />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center">
                         <BookOpen className="h-6 w-6 text-cobalto/25" aria-hidden="true" />

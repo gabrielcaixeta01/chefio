@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
 import { getAuthedUser, roleFromUser } from '@/lib/auth/session'
 import { buscarVideoNoBunny, urlDoVideo } from '@/lib/bunny'
+import { origemConfiavel } from '@/lib/auth/origem'
 
 /**
  * Decisão do admin sobre uma mudança em aula de curso já vendido (decisão 3.4).
@@ -11,6 +12,11 @@ import { buscarVideoNoBunny, urlDoVideo } from '@/lib/bunny'
  * esta porta que a mudança aprovada entra.
  */
 export async function POST(req: NextRequest) {
+  // Defesa em profundidade contra CSRF (os cookies SameSite=Lax já cobrem o caso comum).
+  if (!origemConfiavel(req)) {
+    return NextResponse.json({ error: 'Origem não permitida.' }, { status: 403 })
+  }
+
   const user = await getAuthedUser()
   const role = roleFromUser(user)
   if (role !== 'admin' && role !== 'owner') {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { apagarVideoNoBunny } from '@/lib/bunny'
+import { origemConfiavel } from '@/lib/auth/origem'
 
 /**
  * Tira um vídeo da aula: serve tanto para "cancelar o envio que está
@@ -14,6 +15,11 @@ import { apagarVideoNoBunny } from '@/lib/bunny'
  *      sai sem o admin (decisão 3.4).
  */
 export async function DELETE(req: NextRequest) {
+  // Defesa em profundidade contra CSRF (os cookies SameSite=Lax já cobrem o caso comum).
+  if (!origemConfiavel(req)) {
+    return NextResponse.json({ error: 'Origem não permitida.' }, { status: 403 })
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
 import { getAuthedUser, roleFromUser } from '@/lib/auth/session'
 import { executarReembolso } from '@/lib/pagamentos/reembolso'
+import { origemConfiavel } from '@/lib/auth/origem'
 
 /**
  * Decisão do admin sobre um pedido que passou de 30% assistido (decisão 2.1).
@@ -9,6 +10,11 @@ import { executarReembolso } from '@/lib/pagamentos/reembolso'
  * pedido com a justificativa, e o aluno mantém o acesso.
  */
 export async function POST(req: NextRequest) {
+  // Defesa em profundidade contra CSRF (os cookies SameSite=Lax já cobrem o caso comum).
+  if (!origemConfiavel(req)) {
+    return NextResponse.json({ error: 'Origem não permitida.' }, { status: 403 })
+  }
+
   const user = await getAuthedUser()
   const role = roleFromUser(user)
   if (role !== 'admin' && role !== 'owner') {
