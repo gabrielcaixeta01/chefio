@@ -43,6 +43,9 @@ export function ResetPasswordForm() {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setTemSessao(!!session)
       setChecando(false)
+    }).catch(() => {
+      setTemSessao(false)
+      setChecando(false)
     })
   }, [])
 
