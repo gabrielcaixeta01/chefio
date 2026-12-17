@@ -15,16 +15,19 @@ export async function progressoDoAluno(
   studentId: string,
   courseId: string
 ): Promise<number> {
-  const { data: lessons } = await admin.from('lessons').select('id').eq('course_id', courseId)
+  const { data: lessons, error: aulasErro } = await admin.from('lessons').select('id').eq('course_id', courseId)
+  // Lança: devolver 0 aqui liberaria reembolso automático por falha de leitura.
+  if (aulasErro) throw aulasErro
   const ids = (lessons ?? []).map((l) => l.id)
   if (ids.length === 0) return 0
 
-  const { count } = await admin
+  const { count, error: progressoErro } = await admin
     .from('lesson_progress')
     .select('lesson_id', { count: 'exact', head: true })
     .eq('student_id', studentId)
     .in('lesson_id', ids)
     .not('completed_at', 'is', null)
+  if (progressoErro) throw progressoErro
 
   return Math.round(((count ?? 0) / ids.length) * 100)
 }

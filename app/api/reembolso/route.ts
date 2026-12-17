@@ -47,7 +47,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ status: 'requested' })
   }
 
-  const progresso = await progressoDoAluno(admin, enrollment.student_id, enrollment.course_id)
+  let progresso: number
+  try {
+    progresso = await progressoDoAluno(admin, enrollment.student_id, enrollment.course_id)
+  } catch (e) {
+    // Sem saber o progresso não dá para decidir o automático: o pedido já está
+    // gravado e vai para a fila do admin.
+    console.error('Reembolso: progresso não lido:', e)
+    return NextResponse.json({ status: 'requested' })
+  }
   if (!reembolsoEhAutomatico(progresso)) {
     return NextResponse.json({ status: 'requested', progresso })
   }

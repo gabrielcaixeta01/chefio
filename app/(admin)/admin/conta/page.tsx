@@ -29,11 +29,12 @@ export default async function AdminContaPage() {
   if (!user) return null
 
   const supabase = await createClient()
-  const { data: profile } = await supabase
+  const { data: profile, error: perfilErro } = await supabase
     .from('profiles')
     .select('name, avatar_url, marketing_opt_in')
     .eq('id', user.id)
     .maybeSingle()
+  if (perfilErro) throw perfilErro
 
   const dono = isOwner(user)
 

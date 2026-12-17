@@ -56,7 +56,7 @@ export function PurchaseBox({ courseId, courseSlug, price }: PurchaseBoxProps) {
           if (ativo) setStatus('anonymous')
           return
         }
-        const { data: enrollment } = await supabase
+        const { data: enrollment, error: matriculaErro } = await supabase
           .from('enrollments')
           .select('id')
           .eq('student_id', session.user.id)
@@ -64,6 +64,9 @@ export function PurchaseBox({ courseId, courseSlug, price }: PurchaseBoxProps) {
           // Matrícula reembolsada volta a mostrar o botão de compra (2.3).
           .is('refunded_at', null)
           .maybeSingle()
+        // Erro não é "sem matrícula", mas o checkout já redireciona quem tem
+        // matrícula ativa para o curso — então o pior caso é um clique a mais.
+        if (matriculaErro) console.error('[PurchaseBox] matrícula não lida:', matriculaErro)
         if (ativo) setStatus(enrollment ? 'enrolled' : 'not_enrolled')
       })
       .catch(() => {

@@ -17,20 +17,23 @@ export default async function AdminOrdersPage() {
 
   // Pedido 'pending' é carrinho que virou checkout e nunca foi pago — nasce
   // assim desde a 00021 e não interessa a quem despacha.
-  const { data: orders } = await supabase
+  const { data: orders, error: pedidosErro } = await supabase
     .from('orders')
     .select('*, student:profiles(name)')
     .neq('status', 'pending')
     .order('created_at', { ascending: false })
     .limit(100)
 
+  if (pedidosErro) throw pedidosErro
+
   const orderIds = (orders ?? []).map((o) => o.id)
-  const { data: orderItemsRaw } = orderIds.length > 0
+  const { data: orderItemsRaw, error: itensErro } = orderIds.length > 0
     ? await supabase
         .from('order_items')
         .select('*, product:products(name)')
         .in('order_id', orderIds)
-    : { data: [] }
+    : { data: [], error: null }
+  if (itensErro) throw itensErro
 
   const itemsByOrder: Record<string, any[]> = {}
   for (const item of orderItemsRaw ?? []) {

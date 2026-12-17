@@ -55,11 +55,13 @@ export default async function CourseDetailPage({
 
   // View pública (só user_id + bio) — o resto de teacher_profiles, como
   // stripe_account_id, não deve vazar pro catálogo (00003_security_fixes.sql).
-  const { data: teacherPublic } = await supabase
+  // A bio é enfeite: se falhar, a página abre sem ela em vez de cair.
+  const { data: teacherPublic, error: bioErro } = await supabase
     .from('teacher_profiles_public')
     .select('bio')
     .eq('user_id', course.teacher_id)
     .maybeSingle()
+  if (bioErro) console.error('[curso] bio do professor não lida:', bioErro)
 
   // Currículo pela view pública (00025) e não pelo embed de `lessons`: sob RLS
   // o anônimo só enxerga as aulas de prévia, então esta página anunciava

@@ -161,6 +161,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.redirect(new URL(`/curso/${course.slug}?erro=cupom_invalido`, req.url), 302)
   }
 
+  // O Stripe recusa cobrança abaixo de R$ 0,50 (cupom de 100% cai aqui).
+  // Melhor avisar do que estourar 500 na cara de quem clicou.
+  if (totalInCents < 50) {
+    const erro = coupon ? 'cupom_invalido' : 'matricula_falhou'
+    return NextResponse.redirect(new URL(`/curso/${course.slug}?erro=${erro}`, req.url), 302)
+  }
+
   const sessionParams: Stripe.Checkout.SessionCreateParams = {
     mode: 'payment',
     payment_method_types: ['card'],
@@ -193,6 +200,15 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const session = await stripe.checkout.sessions.create(sessionParams)
-  return NextResponse.redirect(session.url!, 302)
+  let session: Stripe.Checkout.Session
+  try {
+    session = await stripe.checkout.sessions.create(sessionParams)
+  } catch (e) {
+    console.error('Checkout: Stripe recusou a sessão:', e)
+    return NextResponse.redirect(new URL(`/curso/${course.slug}?erro=matricula_falhou`, req.url), 302)
+  }
+  if (!session.url) {
+    return NextResponse.redirect(new URL(`/curso/${course.slug}?erro=matricula_falhou`, req.url), 302)
+  }
+  return NextResponse.redirect(session.url, 302)
 }

@@ -89,7 +89,9 @@ export async function GET(req: NextRequest) {
   // hash simples (não HMAC). Precisa de "Token Authentication" habilitado na
   // library do Bunny Stream, com essa mesma chave em BUNNY_STREAM_TOKEN_AUTH_KEY.
   const videoId = lesson.bunny_video_id
-  const expiresAt = Math.floor(Date.now() / 1000) + 4 * 3600
+  // 1h: o token só vale para abrir o player; mais que isso só alonga a janela
+  // em que o link copiado funciona em outro aparelho (decisão 3.6).
+  const expiresAt = Math.floor(Date.now() / 1000) + 3600
   const token = createHash('sha256')
     .update(`${tokenAuthKey}${videoId}${expiresAt}`)
     .digest('hex')

@@ -118,7 +118,9 @@ export async function POST(req: NextRequest) {
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
 
-  const session = await stripe.checkout.sessions.create({
+  let session: Stripe.Checkout.Session
+  try {
+    session = await stripe.checkout.sessions.create({
     mode: 'payment',
     payment_method_types: ['card'],
     line_items: lineItems,
@@ -143,7 +145,19 @@ export async function POST(req: NextRequest) {
     metadata: { type: 'products', orderId },
     success_url: `${appUrl}/aluno/pedidos?success=true`,
     cancel_url: `${appUrl}/aluno/loja`,
-  })
+    })
+  } catch (e) {
+    console.error('Checkout produtos: Stripe recusou a sessão:', e, 'pedido:', orderId)
+    // O pedido 'pending' só existe para esta tentativa: sem sessão, ninguém
+    // vai pagá-lo. Apagar evita acumular lixo (order_items sai em cascata).
+    await admin.from('orders').delete().eq('id', orderId).eq('status', 'pending')
+    return NextResponse.json({ error: 'Não foi possível iniciar o pagamento. Tente novamente.' }, { status: 502 })
+  }
+
+  if (!session.url) {
+    await admin.from('orders').delete().eq('id', orderId).eq('status', 'pending')
+    return NextResponse.json({ error: 'Não foi possível iniciar o pagamento. Tente novamente.' }, { status: 502 })
+  }
 
   return NextResponse.json({ url: session.url })
 }

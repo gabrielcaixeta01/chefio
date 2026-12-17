@@ -41,11 +41,11 @@ com Supabase falso. **Nada foi verificado no banco de produção.** Legenda:
 | # | Achado | Arquivo | Status |
 |---|--------|---------|--------|
 | M1 | Middleware sem `try/catch`/timeout | `middleware.ts` | ✅ (503 em área logada, pública segue) |
-| M2 | `stripe.checkout.sessions.create` sem `try/catch`: cupom 100% ou valor abaixo do mínimo vira 500 cru; pedido `pending` órfão na loja; `max_redemptions` pode estourar (baixa só no webhook) | `app/api/stripe/checkout/route.ts:196`, `checkout-products/route.ts:121` | ⏳ P |
+| M2 | `stripe.checkout.sessions.create` sem `try/catch`: cupom 100% ou valor abaixo do mínimo vira 500 cru; pedido `pending` órfão na loja | `app/api/stripe/checkout/route.ts`, `checkout-products/route.ts` | ✅ valor < R$ 0,50 redireciona com erro, falha do Stripe tratada, pedido `pending` apagado · ⏳ `max_redemptions` ainda pode estourar (baixa só no webhook, por decisão de projeto) |
 | M3 | Upload de vídeo sem rate limit por professor; tamanho é o declarado pelo cliente; erro bruto do Bunny devolvido ao cliente | `app/api/bunny/upload-url/route.ts:81,92` | ⏳ M |
-| M4 | URL assinada do vídeo vale 4h e é compartilhável (enfraquece o limite de 2 sessões) | `app/api/bunny/signed-url/route.ts:92` | ⏳ P (reduzir para 30–60 min) |
-| M5 | `lessons_enrolled_student_read` não olha `refunded_at` nem status do curso | migration 00002 | ⏳ P |
-| M6 | ~12 queries sem checar `error` (viram "vazio") | `admin/pedidos/page.tsx:20`, `admin/professores/page.tsx:27`, `curso/[slug]/page.tsx:18,58`, `lib/pagamentos/reembolso.ts:18`, `components/curso/PurchaseBox.tsx:59` | ⏳ P |
+| M4 | URL assinada do vídeo vale 4h e é compartilhável | `app/api/bunny/signed-url/route.ts` | ✅ reduzida para 1h |
+| M5 | `lessons_enrolled_student_read` não olha `refunded_at` | migration 00002 | ✅ falso positivo: a 00016 já filtra `refunded_at is null` (aulas e anexos) |
+| M6 | Queries sem checar `error` (viram "vazio") | `admin/pedidos`, `admin/professores`, `admin/conta`, `curso/[slug]` (bio), `lib/pagamentos/reembolso.ts`, `PurchaseBox.tsx` | ✅ erro agora lança (cai no `error.tsx` da área) ou é logado; `progressoDoAluno` lança e a rota de reembolso manda o pedido para a fila do admin · ⏳ restam queries semelhantes em outras páginas (`signed-url`, `upload-url`, `auth/callback`) |
 | M7 | Schema não totalmente versionado: falta 00013, buckets e `handle_new_user` manuais, sem CI de migrations | `supabase/` | ⏳ M |
 
 ## Baixo

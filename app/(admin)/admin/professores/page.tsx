@@ -24,10 +24,11 @@ export default async function AdminTeachersPage() {
 
   const podeEditarComissao = isOwner(await getAuthedUser())
 
-  const { data: teachers } = await supabase
+  const { data: teachers, error: professoresErro } = await supabase
     .from('teacher_profiles')
     .select('*, profile:profiles(id, name, avatar_url)')
     .order('created_at', { ascending: false })
+  if (professoresErro) throw professoresErro
 
   const pendentes = (teachers ?? []).filter((t) => t.status === 'pending').length
 
