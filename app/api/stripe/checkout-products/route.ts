@@ -122,7 +122,7 @@ export async function POST(req: NextRequest) {
   try {
     session = await stripe.checkout.sessions.create({
     mode: 'payment',
-    payment_method_types: ['card'],
+    allowed_payment_method_types: ['card'],
     line_items: lineItems,
     // Decisão 8.1: o endereço é coletado pelo próprio Stripe.
     // Decisão 8.7: só Brasil, e a tabela de frete cobre as nove faixas de CEP.

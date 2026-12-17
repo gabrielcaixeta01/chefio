@@ -170,7 +170,7 @@ export async function POST(req: NextRequest) {
 
   const sessionParams: Stripe.Checkout.SessionCreateParams = {
     mode: 'payment',
-    payment_method_types: ['card'],
+    allowed_payment_method_types: ['card'],
     line_items: [
       {
         price_data: {
