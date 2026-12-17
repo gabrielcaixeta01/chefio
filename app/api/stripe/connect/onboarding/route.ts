@@ -41,11 +41,17 @@ export async function POST(req: NextRequest) {
   let accountId = teacherProfile?.stripe_account_id
 
   if (!accountId) {
-    const account = await stripe.accounts.create({
-      type: 'express',
-      country: 'BR',
-      capabilities: { transfers: { requested: true } },
-    })
+    let account: Stripe.Account
+    try {
+      account = await stripe.accounts.create({
+        type: 'express',
+        country: 'BR',
+        capabilities: { transfers: { requested: true } },
+      })
+    } catch (e) {
+      console.error('Connect onboarding: Stripe não criou a conta:', e)
+      return NextResponse.json({ error: 'Não foi possível criar a conta no Stripe. Tente novamente.' }, { status: 502 })
+    }
     accountId = account.id
 
     const { error: saveError } = await supabase
@@ -62,15 +68,22 @@ export async function POST(req: NextRequest) {
   }
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
-  const accountLink = await stripe.accountLinks.create({
-    account: accountId,
-    // Precisa ser uma página (GET), não a rota de API acima (só aceita POST) —
-    // o Stripe redireciona o browser pra cá quando o link expira ou o professor
-    // abandona o formulário antes de terminar.
-    refresh_url: `${appUrl}/professor/onboarding`,
-    return_url: `${appUrl}/api/stripe/connect/return`,
-    type: 'account_onboarding',
-  })
+  let accountLink: Stripe.AccountLink
+  try {
+    accountLink = await stripe.accountLinks.create({
+      account: accountId,
+      // Precisa ser uma página (GET), não a rota de API acima (só aceita POST) —
+      // o Stripe redireciona o browser pra cá quando o link expira ou o professor
+      // abandona o formulário antes de terminar.
+      refresh_url: `${appUrl}/professor/onboarding`,
+      return_url: `${appUrl}/api/stripe/connect/return`,
+      type: 'account_onboarding',
+    })
+  } catch (e) {
+    // A conta já está gravada: o próximo clique reaproveita em vez de criar outra.
+    console.error('Connect onboarding: Stripe não gerou o link:', accountId, e)
+    return NextResponse.json({ error: 'Não foi possível abrir o formulário do Stripe. Tente novamente.' }, { status: 502 })
+  }
 
   return NextResponse.json({ url: accountLink.url })
 }

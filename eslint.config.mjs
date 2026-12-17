@@ -21,6 +21,11 @@ const config = [
     rules: { '@typescript-eslint/no-empty-object-type': 'off' },
   },
   {
+    // Mocks de teste manipulam objetos do Stripe/Supabase sem tipar tudo.
+    files: ['**/*.test.ts', 'tests/**'],
+    rules: { '@typescript-eslint/no-explicit-any': 'off' },
+  },
+  {
     // Promise solta engole erro em silêncio — mesma família do `await` sem checar `error`.
     files: ['app/**/*.{ts,tsx}', 'lib/**/*.ts', 'components/**/*.{ts,tsx}', 'contexts/**/*.tsx'],
     languageOptions: { parserOptions: { projectService: true } },

@@ -27,7 +27,14 @@ export async function GET(req: NextRequest) {
   }
 
   if (teacherProfile?.stripe_account_id) {
-    const account = await stripe.accounts.retrieve(teacherProfile.stripe_account_id)
+    let account: Stripe.Account
+    try {
+      account = await stripe.accounts.retrieve(teacherProfile.stripe_account_id)
+    } catch (e) {
+      // Sem confirmação do Stripe não dá para ativar nem para dizer que deu certo.
+      console.error('Connect return: conta não lida no Stripe:', e)
+      return NextResponse.redirect(new URL('/professor/onboarding?error=stripe_indisponivel', req.url))
+    }
     if (account.charges_enabled) {
       // Ativação de conta é decisão do sistema (Stripe confirmou charges_enabled),
       // não do próprio professor — a trigger guard_teacher_profile_admin_columns
