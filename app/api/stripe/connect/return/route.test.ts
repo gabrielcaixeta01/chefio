@@ -10,11 +10,13 @@ vi.mock('@/lib/supabase/server', () => ({
 
 const contasLidas: string[] = []
 let conta: { charges_enabled: boolean } = { charges_enabled: true }
+let falhaStripe = false
 vi.mock('stripe', () => ({
   default: class {
     accounts = {
       retrieve: async (id: string) => {
         contasLidas.push(id)
+        if (falhaStripe) throw new Error('stripe down')
         return conta
       },
     }
@@ -31,6 +33,7 @@ beforeEach(() => {
   fake.limpar()
   contasLidas.length = 0
   conta = { charges_enabled: true }
+  falhaStripe = false
   fake.estado.usuario = { id: 't1' }
   fake.estado.resultados['teacher_profiles.select'] = { data: { stripe_account_id: 'acct_1' } }
   process.env.STRIPE_SECRET_KEY = 'sk_test'
@@ -82,5 +85,13 @@ describe('GET /api/stripe/connect/return', () => {
   it('ativação não gravada vira erro explícito, não sucesso', async () => {
     fake.estado.resultados['teacher_profiles.update'] = { error: { message: 'down' } }
     expect(destino(await GET(req()))).toContain('error=ativacao_falhou')
+  })
+
+  it('Stripe fora do ar: avisa, não ativa e não mostra sucesso', async () => {
+    falhaStripe = true
+    const r = await GET(req())
+    expect(r.status).toBeLessThan(400) // é redirect, não 500
+    expect(destino(r)).toBe('http://localhost/professor/onboarding?error=stripe_indisponivel')
+    expect(ativacoes()).toHaveLength(0)
   })
 })

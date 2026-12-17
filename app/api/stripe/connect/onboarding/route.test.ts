@@ -14,17 +14,21 @@ vi.mock('@/lib/auth/session', () => ({
 
 const contasCriadas: Record<string, unknown>[] = []
 const linksCriados: Record<string, unknown>[] = []
+let falhaConta = false
+let falhaLink = false
 vi.mock('stripe', () => ({
   default: class {
     accounts = {
       create: async (params: Record<string, unknown>) => {
         contasCriadas.push(params)
+        if (falhaConta) throw new Error('stripe down')
         return { id: 'acct_novo' }
       },
     }
     accountLinks = {
       create: async (params: Record<string, unknown>) => {
         linksCriados.push(params)
+        if (falhaLink) throw new Error('stripe down')
         return { url: 'https://connect.stripe.test/setup/xyz' }
       },
     }
@@ -43,6 +47,8 @@ beforeEach(() => {
   fake.limpar()
   contasCriadas.length = 0
   linksCriados.length = 0
+  falhaConta = false
+  falhaLink = false
   usuario = { id: 't1', app_metadata: { role: 'teacher' } }
   fake.estado.resultados['teacher_profiles.select'] = { data: { stripe_account_id: null } }
   process.env.STRIPE_SECRET_KEY = 'sk_test'
@@ -116,5 +122,28 @@ describe('POST /api/stripe/connect/onboarding — conta', () => {
     expect((await POST(req())).status).toBe(500)
     expect(linksCriados).toHaveLength(0)
     expect(console.error).toHaveBeenCalledWith(expect.any(String), 'acct_novo', expect.anything())
+  })
+
+  it('Stripe não criando a conta: 502 com mensagem, sem gravar nada', async () => {
+    falhaConta = true
+    const r = await POST(req())
+    expect(r.status).toBe(502)
+    expect(await r.json()).toEqual({ error: 'Não foi possível criar a conta no Stripe. Tente novamente.' })
+    expect(fake.estado.escritas).toHaveLength(0)
+    expect(linksCriados).toHaveLength(0)
+  })
+
+  it('Stripe não gerando o link: 502, mas a conta fica gravada e o próximo clique a reaproveita', async () => {
+    falhaLink = true
+    expect((await POST(req())).status).toBe(502)
+    expect(fake.estado.escritas.find((e) => e.tabela === 'teacher_profiles')?.args).toEqual({ stripe_account_id: 'acct_novo' })
+
+    falhaLink = false
+    contasCriadas.length = 0
+    fake.estado.resultados['teacher_profiles.select'] = { data: { stripe_account_id: 'acct_novo' } }
+    const r = await POST(req())
+    expect(r.status).toBe(200)
+    expect(contasCriadas).toHaveLength(0)
+    expect(linksCriados.at(-1)).toMatchObject({ account: 'acct_novo' })
   })
 })
