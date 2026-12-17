@@ -110,8 +110,12 @@ export default async function LandingPage() {
     featuredCourses = base.map((c) => ({ ...c, ...meta.get(c.id) }))
     numeros = montarNumeros(catalogo.data ?? [])
   } catch (err) {
-    falhou = true
     console.error('[/] falha ao carregar cursos em destaque:', err)
+    // Em runtime, relançar faz o ISR manter a versão anterior da página em vez
+    // de gravar a tela de erro por cima dela por 5 min. No build, mantém o
+    // fallback: um deploy não pode falhar porque o Supabase está pausado.
+    if (process.env.NEXT_PHASE !== 'phase-production-build') throw err
+    falhou = true
   }
 
   return (

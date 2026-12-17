@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 import type { Database } from '@/types/database'
+import { fetchComPrazo } from '@/lib/supabase/fetch'
 
 export async function createClient() {
   const cookieStore = await cookies()
@@ -10,6 +11,7 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co',
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder-key',
     {
+      global: { fetch: fetchComPrazo() },
       cookies: {
         getAll() {
           return cookieStore.getAll()

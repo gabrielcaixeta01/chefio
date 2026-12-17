@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
+import { fetchComPrazo } from '@/lib/supabase/fetch'
 
 /**
  * Client anônimo pra dados públicos (sem cookies()). O client de
@@ -10,6 +11,7 @@ import type { Database } from '@/types/database'
 export function createPublicClient() {
   return createClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co',
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder-key'
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder-key',
+    { global: { fetch: fetchComPrazo() } }
   )
 }

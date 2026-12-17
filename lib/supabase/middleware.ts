@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import type { Database } from '@/types/database'
+import { fetchComPrazo } from '@/lib/supabase/fetch'
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -9,6 +10,8 @@ export async function updateSession(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      // Prazo curto: o middleware roda em toda página.
+      global: { fetch: fetchComPrazo(5000) },
       cookies: {
         getAll() {
           return request.cookies.getAll()

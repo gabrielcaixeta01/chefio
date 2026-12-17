@@ -38,7 +38,21 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next()
   }
 
-  const { supabaseResponse, user, supabase } = await updateSession(request)
+  let sessao: Awaited<ReturnType<typeof updateSession>>
+  try {
+    sessao = await updateSession(request)
+  } catch (err) {
+    // Auth fora do ar ou lento demais. Página pública segue (ela mesma trata
+    // a falta de dados); área logada não dá pra liberar sem saber quem é.
+    console.error('[middleware] sessão indisponível:', err)
+    const privada = pathname.startsWith('/aluno') || Object.keys(ROLE_ROUTES).some((p) => pathname.startsWith(p))
+    if (!privada) return NextResponse.next()
+    return new NextResponse('Serviço temporariamente indisponível. Tente novamente em instantes.', {
+      status: 503,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '30' },
+    })
+  }
+  const { supabaseResponse, user, supabase } = sessao
 
   // Duas sessões simultâneas por conta (decisão 3.6). O carimbo só vai ao
   // banco a cada 3 minutos; na rota que assina a URL do vídeo ele vai sempre,
