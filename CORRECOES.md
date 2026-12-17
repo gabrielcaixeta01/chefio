@@ -25,7 +25,7 @@ com Supabase falso. **Nada foi verificado no banco de produção.** Legenda:
 |---|--------|--------|
 | C1 | RPCs `SECURITY DEFINER` revogadas só de anon/authenticated, não de PUBLIC (`anonymize_account`, `process_refund`, `redeem_coupon`, `create_pending_order`, `confirm_product_order`, `resolve_product_return`) | ✅ `00027_revoke_execute_public.sql` (corrigida: `create_product_order` já não existe desde a 00021) |
 | C2 | Possível segredo no histórico do git; `settings.local.json` versionado | ✅ arquivo untracked + `.gitignore` · ❓ rotação depende de você |
-| C3 | Next 14.2.35 com vulnerabilidades críticas no `npm audit` | ✅ `npm audit fix` (35 → 27 vulns) · ⏳ restante exige Next 16 (G) |
+| C3 | Next 14.2.35 com vulnerabilidades críticas no `npm audit` | ✅ `npm audit fix` (35 → 27 vulns) · ✅ branch `chore/next-16`: Next 16.5.3, React 19, tiptap 3.35, `middleware.ts` → `proxy.ts`; `npm audit --omit=dev` = 0 vulnerabilidades · ⏳ falta testar logado e fazer o merge |
 
 ## Alto
 
@@ -40,7 +40,7 @@ com Supabase falso. **Nada foi verificado no banco de produção.** Legenda:
 
 | # | Achado | Arquivo | Status |
 |---|--------|---------|--------|
-| M1 | Middleware sem `try/catch`/timeout | `middleware.ts` | ✅ (503 em área logada, pública segue) |
+| M1 | Middleware sem `try/catch`/timeout | `middleware.ts` (`proxy.ts` na branch do Next 16) | ✅ (503 em área logada, pública segue) |
 | M2 | `stripe.checkout.sessions.create` sem `try/catch`: cupom 100% ou valor abaixo do mínimo vira 500 cru; pedido `pending` órfão na loja | `app/api/stripe/checkout/route.ts`, `checkout-products/route.ts` | ✅ valor < R$ 0,50 redireciona com erro, falha do Stripe tratada, pedido `pending` apagado · ⏳ `max_redemptions` ainda pode estourar (baixa só no webhook, por decisão de projeto) |
 | M3 | Upload de vídeo sem rate limit por professor; erro bruto do Bunny devolvido ao cliente | `app/api/bunny/upload-url/route.ts` | ✅ 20 credenciais/hora por professor (tabela `upload_attempts`, 00030; falha aberta se a tabela não responder), erro do Bunny só no log · ⏳ o tamanho do arquivo ainda é o que o cliente declara (o Bunny corta no limite da library) |
 | M4 | URL assinada do vídeo vale 4h e é compartilhável | `app/api/bunny/signed-url/route.ts` | ✅ reduzida para 1h |
